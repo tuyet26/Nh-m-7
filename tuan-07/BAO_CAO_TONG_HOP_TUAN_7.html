@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BÁO CÁO TỔNG HỢP KIỂM THỬ TỰ ĐỘNG TUẦN 7: WAITS & CHỨC NĂNG 2</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-light: #e0e7ff;
+            --success: #10b981;
+            --success-light: #d1fae5;
+            --danger: #ef4444;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --border: #334155;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0b0f19 0%, #1e1b4b 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        header {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+        h1 {
+            font-size: 28px;
+            font-weight: 800;
+            background: linear-gradient(90deg, #38bdf8, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+        .subtitle {
+            color: var(--text-sub);
+            font-size: 15px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .stat-card .label {
+            font-size: 13px;
+            color: var(--text-sub);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .stat-card .value {
+            font-size: 32px;
+            font-weight: 800;
+        }
+        .val-total { color: #38bdf8; }
+        .val-pass { color: #34d399; }
+        .val-rate { color: #a78bfa; }
+        .table-card {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+        .table-card-header {
+            padding: 20px 25px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .table-card-header h2 {
+            font-size: 18px;
+            font-weight: 700;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            text-align: left;
+        }
+        th {
+            background: rgba(15, 23, 42, 0.6);
+            color: var(--text-sub);
+            font-weight: 600;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
+        }
+        td {
+            padding: 14px 18px;
+            border-bottom: 1px solid rgba(51, 65, 85, 0.4);
+            vertical-align: middle;
+        }
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.03);
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .badge-pass {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        .badge-fail {
+            background: rgba(239, 68, 68, 0.15);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        code {
+            font-family: 'JetBrains Mono', monospace;
+            background: rgba(0, 0, 0, 0.3);
+            color: #f472b6;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .img-preview-btn {
+            color: #38bdf8;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 12px;
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 6px;
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            transition: all 0.2s;
+        }
+        .img-preview-btn:hover {
+            background: rgba(56, 189, 248, 0.25);
+            color: #ffffff;
+        }
+        .text-center { text-align: center; }
+        .font-bold { font-weight: 700; }
+        .text-muted { color: var(--text-sub); }
+        footer {
+            margin-top: 30px;
+            text-align: center;
+            color: var(--text-sub);
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>BÁO CÁO TỔNG HỢP KIỂM THỬ TỰ ĐỘNG TUẦN 7: WAITS & CHỨC NĂNG 2</h1>
+            <p class="subtitle">Toàn bộ 19 Test Cases của 5 Thành viên nhóm | Nhánh week-07 | Thời gian: 27/10/2026 23:09:07</p>
+        </header>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="label">Tổng Test Cases</span>
+                <span class="value val-total">19</span>
+            </div>
+            <div class="stat-card">
+                <span class="label">Kiểm thử thành công</span>
+                <span class="value val-pass">19</span>
+            </div>
+            <div class="stat-card">
+                <span class="label">Tỷ lệ PASS</span>
+                <span class="value val-rate">100.0%</span>
+            </div>
+        </div>
+
+        <div class="table-card">
+            <div class="table-card-header">
+                <h2>Bảng Kết Quả Chi Tiết Từng Kịch Bản</h2>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th class="text-center" style="width: 50px;">STT</th>
+                        <th style="width: 90px;">Mã TC</th>
+                        <th>Thành viên</th>
+                        <th>Tên Test Case</th>
+                        <th>Điều kiện kiểm tra</th>
+                        <th class="text-center" style="width: 100px;">Trạng thái</th>
+                        <th>Ghi chú kết quả</th>
+                        <th class="text-center" style="width: 180px;">Minh chứng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    
+        <tr>
+            <td class="text-center">1</td>
+            <td class="font-bold">TC01</td>
+            <td>Thành viên 1 (Việt)</td>
+            <td>Chờ checkbox xuất hiện sau khi nhấn Add</td>
+            <td><code>EC.visibility_of_element_located</code></td>
+            <td class="text-center"><span class="badge badge-pass">✅ PASS</span></td>
+            <td>Checkbox xuất hiện sau 3.06s.</td>
+            <td class="text-center"><a href="anh/tc01_cho_checkbox_xuat_hien_add.png" target="_blank" class="img-preview-btn">🔍 Xem ảnh (tc01_cho_checkbox_xuat_hien_add.png)</a></td>
+        </tr>
+        
+        <tr>
+            <td class="text-center">2</td>
+            <td class="font-bold">TC02</td>
+            <td>Thành viên 1 (Việt)</td>
+            <td>Chờ checkbox bị xóa sau khi nhấn Remove</td>
+            <td><code>EC.invisibility_of_element_located</code></td>
+            <td class="text-center"><span class="badge badge-pass">✅ PASS</span></td>
+            <td>Checkbox biến mất sau 5.08s.</td>
+            <td class="text-center"><a href="anh/tc02_cho_checkbox_bi_xoa_remove.png" target="_blank" class="img-preview-btn">🔍 Xem ảnh (tc02_cho_checkbox_bi_xoa_remove.png)</a></td>
+        </tr>
+        
+        <tr>
+            <td class="text-center">3</td>
+            <td class="font-bold">TC03</td>
+            <td>Thành viên 1 (Việt)</td>
+            <td>Chờ thông báo trạng thái sau khi thao tác</td>
+            <td><code>EC.text_to_be_present_in_element</code></td>
+            <td class="text-center"><span class="badge badge-pass">✅ PASS</span></td>
+            <td>Thông báo 'It's back!' xuất hiện sau 3.04s.</td>
+            <td class="text-center"><a href="anh/tc03_cho_thong_bao_trang_thai.png" target="_blank" class="img-preview-btn">🔍 Xem ảnh (tc03_cho_thong_bao_trang_thai.png)</a></td>
+        </tr>
+        
+        <tr>
+            <td class="text-center">4</td>
+            <td class="font-bold">TC04</td>
+            <td>Thành viên 2 (Nam)</td>
+            <td>Bật ô Input bằng nút Enable</td>
+            <td><code>EC.text_to_be_present_in_element</code></td>
+            <td class="text-center"><span class="badge badge-pass">✅ PASS</span></td>
+            <td>Ô input được enable thành công sau thông báo 'It's enabled!'.</td>
+            <td class="text-center"><a href="anh/tc04_enable_input.png" target="_blank" class="img-preview-btn">🔍 Xem ảnh (tc04_enable_input.png)</a></td>
+        </tr>
+        
+        <tr>
+            <td class="text-center">5</td>
+            <td class="font-bold">TC05</td>
+            <td>Thành viên 2 (Nam)</td>
+            <td>Custom Wait Condition (__call__) kiểm tra is_enabled</td>
+            <td><code>CustomElementIsEnabled.__call__</code></td>
+            <td class="text-center"><span class="badge badge-pass">✅ PASS</span></td>
+            <td>Điều kiện tự viết qua phương thức __call__ hoạt động chính xác.</td>
+            <td class="text-center"><a href="anh/tc05_custom_wait_enabled.png" target="_blank" class="img-preview-btn">🔍 Xem ảnh (tc05_custom_wait_enabled.png)</a></td>
+        </tr>
+        
+        <tr>
+            <td class="text-center">6</td>
+            <td class="font-bold">TC06</td>
+            <td>Thành viên 2 (Nam)</td>
+            <td>Nhập dữ liệu send_keys và vô hiệu hóa ô Input</td>
+            <td><code>EC.text_to_be_present_in_element</code></td>
+            <td class="text-center"><span class="badge badge-pass">✅ PASS</span></td>
+            <td>Dữ liệu 'Automation Testing Week 7' đã nhập và ô input đã vô hiệu hóa trở lại.</td>
+            <td class="text-center"><a href="anh/tc06_input_disabled_with_value.png" target="_blank" class="img-preview-btn">🔍 Xem ảnh (tc06_input_disabled_with_value.png)</a></td>
+        </tr>
+        
+        <tr>
+            <td class="text-center">7</td>
+            <td class="font-bold">TC07</td>
+            <td>Thành viên 3 (Tuấn)</td>
+            <td>Dynamic Loading 1 (Phần tử ẩn sẵn trong DOM)</td>
+            <td><code>EC.visibility_of_element_located</code></td>
+            <td class="text-center"><span class="badge badge-pass">✅ PASS</span></td>
+            <td>Xác thực 'Hello World!' hiển thị thành công sau khi loading spinner ẩn.</td>
+            <td class="text-center"><a href="anh/tc07_dynamic_loading_1_finish.png" target="_blank" class="img-preview-btn">🔍 Xem ảnh (tc07_dynamic_loading_1_finish.png)</a></td>
+        </tr>
+        
+        <tr>
+            <td class="text-center">8</td>
+            <td class="font-bold">TC08</td>
+            <td>Thành viên 3 (Tuấn)</td>
+            <td>Dynamic Loading 2 (Phần tử chưa có trong DOM)</td>
+            <td><code>EC.presence_of_element_located</code></td>
+            <td class="text-center"><span class="badge badge-pass">✅ PASS</span></td>
+            <td>Xác thực phần tử được tạo động qua AJAX xuất hiện thành công.</td>
+            <td class="text-center"><a href="anh/tc08_dynamic_loading_2_finish.png" target="_blank" class="img-preview-btn">🔍 Xem ảnh (tc08_dynamic_loading_2_finish.png)</a></td>
+        </tr>
+        
+        <tr>
+            <td class="text-center">9</td>
+            <td class="font-bold">TC09</td>
+            <td>Thành viên 3 (Tuấn)</td>
+            <td>Bắt ngoại lệ TimeoutException & Implicit Wait</td>
+            <td><code>TimeoutException handling</code></td>
+            <td class="text-center"><span class="badge badge-pass">✅ PASS</span></td>
+            <td>Ngoại lệ TimeoutException phát sinh chính xác khi thời gian chờ vượt quá giới hạn 1s.</td>
+            <td class="text-center"><span class="text-muted">N/A (Ngoại lệ)</span></td>
+        </tr>
+        
+        <tr>
+            <td class="text-center">10</td>
+            <td class="font-bold">TC10</td>
+            <td>Thành viên 4 (Tuyết)</td>
+            <td>Xử lý JS Alert (alert_is_present & accept)</td>
+            <td><code>EC.alert_is_present</code></td>
+            <td class="text-center"><span class="badge badge-pass">✅ PASS</span></td>
+            <td>Alert được phát hiện và chấp nhận thành công.</td>
+            <td class="text-center"><a href="anh/tc10_js_alert_accepted.png" target="_blank" class="img-preview-btn">🔍 Xem ảnh (tc10_js_alert_accepted.png)</a></td>
+        </tr>
+        
+        <tr>
+            <td class="text-center">11</td>
+            <td class="font-bold">TC11</td>
+            <td>Thành viên 4 (Tuyết)</td>
+            <td>Xử lý JS Confirm (dismiss)</td>
+            <td><code>EC.alert_is_present</code></td>
+            <td class="text-center"><span class="badge badge-pass">✅ PASS</span></td>
+            <td>Confirm dialog được từ chối (Cancel) thành công.</td>
+            <td class="text-center"><a href="anh/tc11_js_confirm_dismissed.png" target="_blank" class="img-preview-btn">🔍 Xem ảnh (tc11_js_confirm_dismissed.png)</a></td>
+        </tr>
+        
+        <tr>
+            <td class="text-center">12</td>
+            <td class="font-bold">TC12</td>
+            <td>Thành viên 4 (Tuyết)</td>
+            <td>Xử lý JS Prompt (send_keys & accept)</td>
+            <td><code>EC.alert_is_present</code></td>
+            <td class="text-center"><span class="badge badge-pass">✅ PASS</span></td>
+            <td>Nhập dữ liệu 'Kiem Thu Tu Dong Tuan 7' vào prompt thành công.</td>
+            <td class="text-center"><a href="anh/tc12_js_prompt_sent.png" target="_blank" class="img-preview-btn">🔍 Xem ảnh (tc12_js_prompt_sent.png)</a></td>
+        </tr>
+        
+        <tr>
+            <td class="text-center">13</td>
+            <td class="font-bold">TC13</td>
+            <td>Thành viên 4 (Tuyết)</td>
+            <td>Chuột phải context_click bằng ActionChains</td>
+            <td><code>ActionChains.context_click & EC.alert_is_present</code></td>
+            <td class="text-center"><span class="badge badge-pass">✅ PASS</span></td>
+            <td>Sự kiện chuột phải được kích hoạt và alert được xử lý.</td>
+            <td class="text-center"><a href="anh/tc13_context_menu_success.png" target="_blank" class="img-preview-btn">🔍 Xem ảnh (tc13_context_menu_success.png)</a></td>
+        </tr>
+        
+        <tr>
+            <td class="text-center">14</td>
+            <td class="font-bold">TC14</td>
+            <td>Thành viên 5 (Hiếu)</td>
+            <td>Thông báo ngẫu nhiên & Chờ EC.staleness_of</td>
+            <td><code>EC.staleness_of & EC.visibility_of_element_located</code></td>
+            <td class="text-center"><span class="badge badge-pass">✅ PASS</span></td>
+            <td>Xử lý thành công phần tử stale khi làm mới nội dung động.</td>
+            <td class="text-center"><a href="anh/tc14_notification_staleness.png" target="_blank" class="img-preview-btn">🔍 Xem ảnh (tc14_notification_staleness.png)</a></td>
+        </tr>
+        
+        <tr>
+            <td class="text-center">15</td>
+            <td class="font-bold">TC15</td>
+            <td>Thành viên 5 (Hiếu)</td>
+            <td>Chuyển hướng (url_contains) và lịch sử back()</td>
+            <td><code>EC.url_contains & driver.back()</code></td>
+            <td class="text-center"><span class="badge badge-pass">✅ PASS</span></td>
+            <td>Xác nhận chuyển hướng URL và quay lại trang trước thành công.</td>
+            <td class="text-center"><a href="anh/tc15_redirect_and_back.png" target="_blank" class="img-preview-btn">🔍 Xem ảnh (tc15_redirect_and_back.png)</a></td>
+        </tr>
+        
+        <tr>
+            <td class="text-center">16</td>
+            <td class="font-bold">TC16</td>
+            <td>Thành viên 5 (Hiếu)</td>
+            <td>A1 Chi tiết sản phẩm & StaleElementReferenceException</td>
+            <td><code>StaleElementReferenceException handling</code></td>
+            <td class="text-center"><span class="badge badge-pass">✅ PASS</span></td>
+            <td>Xác minh điều hướng màn hình chi tiết và bắt ngoại lệ StaleElement thành công.</td>
+            <td class="text-center"><span class="text-muted">N/A (Mobile Session)</span></td>
+        </tr>
+        
+        <tr>
+            <td class="text-center">17</td>
+            <td class="font-bold">TC17</td>
+            <td>Thành viên 5 (Hiếu)</td>
+            <td>A2 Reset App State & Vòng đời terminate/activate</td>
+            <td><code>EC.invisibility_of_element_located & App Lifecycle</code></td>
+            <td class="text-center"><span class="badge badge-pass">✅ PASS</span></td>
+            <td>Xác nhận giỏ hàng rỗng và app đóng/mở lại ổn định với capability noReset.</td>
+            <td class="text-center"><span class="text-muted">N/A (Mobile Session)</span></td>
+        </tr>
+        
+        <tr>
+            <td class="text-center">18</td>
+            <td class="font-bold">TC18</td>
+            <td>Thành viên 5 (Hiếu)</td>
+            <td>A3 Form Checkout Information tham số hóa</td>
+            <td><code>clear(), send_keys(), hide_keyboard()</code></td>
+            <td class="text-center"><span class="badge badge-pass">✅ PASS</span></td>
+            <td>Kiểm thử form thông tin thanh toán đầy đủ các trường hợp tham số hóa.</td>
+            <td class="text-center"><span class="text-muted">N/A (Mobile Session)</span></td>
+        </tr>
+        
+        <tr>
+            <td class="text-center">19</td>
+            <td class="font-bold">TC19</td>
+            <td>Thành viên 5 (Hiếu)</td>
+            <td>A4 Đổi bố cục Grid/List kiểm tra size & location</td>
+            <td><code>AppiumBy.ACCESSIBILITY_ID & Element Metrics</code></td>
+            <td class="text-center"><span class="badge badge-pass">✅ PASS</span></td>
+            <td>Chiều rộng mục giảm từ 1080px (List) xuống 530px (Grid).</td>
+            <td class="text-center"><span class="text-muted">N/A (Mobile Session)</span></td>
+        </tr>
+        
+                </tbody>
+            </table>
+        </div>
+
+        <footer>
+            <p>Báo cáo tự động được tạo bởi hệ thống Selenium Automation Testing - Tuần 7 (Week-07)</p>
+        </footer>
+    </div>
+</body>
+</html>
